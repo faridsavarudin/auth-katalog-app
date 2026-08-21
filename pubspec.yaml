@@ -1,0 +1,44 @@
+name: auth_katalog_app
+description: >-
+  Auth-Katalog: Flutter client for dummyjson.com with secure token storage,
+  a dio interceptor that performs single-flight token refresh, and a product
+  catalog with search, pagination and full loading/empty/error states.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State management + DI.
+  flutter_riverpod: ^3.0.0
+
+  # Networking.
+  dio: ^5.7.0
+
+  # Secure token persistence (Keychain on iOS, Keystore-backed prefs on Android).
+  flutter_secure_storage: ^10.3.1
+
+  # Immutable models + JSON.
+  freezed_annotation: ^3.0.0
+  json_annotation: ^4.12.0
+
+  # Formatting (Rupiah) and image caching.
+  intl: ^0.20.0
+  cached_network_image: ^3.4.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^5.0.0
+
+  build_runner: ^2.4.13
+  freezed: ^3.0.0
+  json_serializable: ^6.9.0
+
+flutter:
+  uses-material-design: true
