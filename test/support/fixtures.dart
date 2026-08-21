@@ -61,3 +61,37 @@ Map<String, dynamic> productsResponse({
     'limit': limit,
   };
 }
+
+/// The full `/products/{id}` payload, trimmed to the fields the app models but
+/// keeping the nested blocks (dimensions, reviews) so parsing is exercised.
+Map<String, dynamic> fullProductJson({int id = 1}) => <String, dynamic>{
+  ...productJson(id: id),
+  'sku': 'BEA-ESS-ESS-001',
+  'weight': 4,
+  'dimensions': <String, dynamic>{
+    'width': 15.14,
+    'height': 13.08,
+    'depth': 22.99,
+  },
+  'warrantyInformation': '1 week warranty',
+  'shippingInformation': 'Ships in 3-5 business days',
+  'returnPolicy': 'No return policy',
+  'minimumOrderQuantity': 48,
+  'tags': <String>['beauty', 'mascara'],
+  'reviews': <Map<String, dynamic>>[
+    <String, dynamic>{
+      'rating': 3,
+      'comment': 'Would not recommend!',
+      'date': '2025-04-30T09:41:02.053Z',
+      'reviewerName': 'Eleanor Collins',
+      'reviewerEmail': 'eleanor.collins@x.dummyjson.com',
+    },
+    <String, dynamic>{
+      'rating': 5,
+      'comment': 'Highly impressed!',
+      'date': '2025-04-30T09:41:02.053Z',
+      'reviewerName': 'Lucas Gordon',
+      'reviewerEmail': 'lucas.gordon@x.dummyjson.com',
+    },
+  ],
+};

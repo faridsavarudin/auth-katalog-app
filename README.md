@@ -12,6 +12,28 @@ device (API 36).
 > interface is written for that audience. Everything in the codebase (comments,
 > identifiers, logs, tests) is English.
 
+## Screens
+
+| Catalog | Search (debounced) | No result |
+| :---: | :---: | :---: |
+| ![Catalog](docs/screenshots/home.png) | ![Search](docs/screenshots/search.png) | ![Empty result](docs/screenshots/empty-search.png) |
+| Collapsing header with the profile from `/auth/me`, pinned search, discount and stock state per row | One settled keystroke, one request — note `Sisa 1` on the low-stock row | A successful response with no rows is an empty state, not an error and not a blank screen |
+
+| Detail | Product info | Reviews |
+| :---: | :---: | :---: |
+| ![Detail](docs/screenshots/detail.png) | ![Product info](docs/screenshots/detail-specs.png) | ![Reviews](docs/screenshots/detail-reviews.png) |
+| Swipeable gallery from the `images` array, rating, tags, price | `sku`, `warranty`, `shipping`, `returnPolicy`, `minimumOrderQuantity`, `weight`, `dimensions` | The `reviews` array the API returns, with reviewer initials |
+
+| Offline | Logout |
+| :---: | :---: |
+| ![Offline](docs/screenshots/offline.png) | ![Logout](docs/screenshots/logout.png) |
+| Two independent failures, two independent recoveries: the profile header retries on its own, the catalog body says *offline* rather than "something went wrong" | Confirmation before the tokens are wiped |
+
+Captured on the device the app was verified on; the OS status bar is cropped out
+of every shot. The offline screen was produced by pointing `baseUrl` at an
+unresolvable host, which fails through exactly the same `NetworkFailure` path as
+a real dropped connection.
+
 ---
 
 ## Running it
@@ -22,7 +44,7 @@ dart run build_runner build --delete-conflicting-outputs   # freezed + json mode
 flutter run
 
 flutter analyze     # clean
-flutter test        # 31 passing
+flutter test        # 49 passing
 ```
 
 Test account: `emilys` / `emilyspass`.
@@ -233,6 +255,36 @@ documented rate (`AppConfig.usdToIdrRate`), formatted with
 between rows. The original USD price stays visible on the detail screen, so the
 conversion is transparent rather than a quiet lie about the currency.
 
+**One number, and it is the API's.** `price` is the only price shown. An early
+version also rendered `price × (1 - discountPercentage/100)` as a struck-through
+"was/now" pair — it looked like real commerce, but dummyjson never documents
+whether the discount is already baked into `price`, so that second figure was
+invented from an undocumented relationship. It was removed, along with the model
+getters that produced it. `discountPercentage` is surfaced as what it verifiably
+is: a badge on the card and a "Diskon tercatat" row on the detail screen.
+
+### Interface
+
+Design tokens live in `core/theme/app_theme.dart` — radii, spacing, the brand
+gradient — so no widget re-guesses a corner radius.
+
+Two decisions worth naming:
+
+* **Skeletons, not spinners.** `core/widgets/skeleton.dart` is a hand-rolled
+  shimmer (one `AnimatedBuilder` and a sliding gradient shader, no package). It
+  matters because a skeleton holds the layout the real content will occupy, so
+  nothing jumps when data lands.
+* **The header gradient uses fixed brand colours, not `scheme.primary`.** In a
+  dark scheme the primary role is a *light* tone, which turned the header into a
+  pale block with dark text inside an otherwise dark app. A branded header is one
+  of the few places where the same colour in both themes is the correct answer.
+
+The detail screen renders what the API actually returns: the `images` array as a
+swipeable gallery with page dots, plus `sku`, `warrantyInformation`,
+`shippingInformation`, `returnPolicy`, `minimumOrderQuantity`, `weight`,
+`dimensions` and the `reviews` list. An earlier version modelled none of that
+and re-displayed the thumbnail instead — data was being fetched and thrown away.
+
 ### Errors worth telling apart
 
 `AppFailure` is sealed: `NetworkFailure`, `ServerFailure`,
@@ -246,7 +298,7 @@ exhaustive by construction.
 ## Testing
 
 ```bash
-flutter test    # 31 passing
+flutter test    # 49 passing
 ```
 
 | File | Covers |
@@ -255,7 +307,23 @@ flutter test    # 31 passing
 | `features/auth/auth_repository_test.dart` | login success/failure, offline vs `500`, `expiresInMins` actually sent, logout |
 | `features/catalog/catalog_controller_test.dart` | first page, pagination, failed load-more, search, empty state, debounce |
 | `core/utils/price_formatter_test.dart` | Rupiah formatting and conversion |
+| `core/auth/secure_token_storage_test.dart` | keystore wrapper: half-written pair, cache hits, concurrent cold reads collapsing, write-through, clear |
+| `features/catalog/product_model_test.dart` | parsing the full vs minimal product payload, gallery fallback, reviewer initials |
 | `widget/login_screen_test.dart` | form validation, readable errors, session flip on success |
+
+Coverage is **70%** overall, but the distribution is the point:
+
+| | |
+| --- | --- |
+| `auth_repository.dart` · `price_formatter.dart` · `secure_token_storage.dart` | 100% |
+| `token_refresher.dart` | 93% |
+| `auth_interceptor.dart` | 92% |
+| `catalog_controller.dart` | 91% |
+| whole core layer (`core/` + `data/`) | 80% |
+| `dio_factory.dart` | 0% — a debug-only logger |
+
+The auth layer carries the weight of this test, so that is where the tests are.
+`flutter test --coverage` reproduces the numbers.
 
 No mocking package. The transport is replaced by a ~90-line `FakeHttpAdapter`
 that records every request, which makes "how many times was `/auth/refresh`
@@ -319,7 +387,7 @@ what the tooling got wrong, and how it was caught is in
 
 The last block is larger than it looks like it should be, and that is the
 honest part: getting it onto a handset is where five real defects turned up,
-every one of them after `analyze` was clean and all 31 tests were green.
+every one of them after `analyze` was clean and the whole suite was green.
 
 ---
 

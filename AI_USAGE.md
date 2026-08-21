@@ -25,7 +25,7 @@ than accepted because it looked correct.
    capturing the HTTP trace from `logcat`.
 
 Step 4 is where the interesting failures were. Everything below passed
-`analyze` and all 31 tests before it was caught.
+`analyze` and the whole test suite before it was caught.
 
 ## What only surfaced by running it
 
@@ -36,6 +36,9 @@ Step 4 is where the interesting failures were. Everything below passed
 | Interceptor ordering was backwards — the logger was registered before `AuthInterceptor`, so the trace never saw the `Authorization` header it was supposed to evidence | logging is invisible to assertions |
 | The HTTP logger used `dart:developer`, which only reaches DevTools. The README told a reviewer to verify via `flutter run`, where nothing would ever appear | no test reads logs |
 | `flutter_secure_storage` 11 requires `compileSdk 37`, above what AGP 9.1 supports — and the installed platform is named `android-37.0`, so `android-37` cannot resolve at all. Pinned to 10.3.1 | Gradle never runs in `flutter test` |
+| The header gradient used `scheme.primary`. In a dark scheme that role is a *light* tone, so the header rendered as a pale block with dark text inside a dark app | no test asserts on colour |
+| `filledButtonTheme` carried `minimumSize: Size.fromHeight(54)`, and `Size.fromHeight` means width **infinity** — every filled button in the app demanded full width, which pushed dialog actions onto their own line | widget tests find buttons by key, not by layout |
+| The list rendered `price × (1 - discountPercentage/100)` as a discounted price. dummyjson documents no relationship between those two fields, so that number was invented | the tests asserted the arithmetic, which was never the problem |
 
 There was also one moment worth recording: an on-device refresh appeared to
 fail, and the tentative read was "possible bug". Rather than ship that
